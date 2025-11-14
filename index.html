@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #d6eaff 0%, #b3d9ff 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .active-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-tag {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .filter-tag .remove {
+            cursor: pointer;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        
+        .dashboard-summary {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .summary-card h3 {
+            font-size: 16px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .summary-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .summary-value.profit {
+            color: #27ae60;
+        }
+        
+        .dashboard-content {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-section {
+            margin-bottom: 25px;
+        }
+        
+        .sidebar-section h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        
+        .filter-option:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        .filter-option.active {
+            background-color: rgba(52, 152, 219, 0.2);
+            font-weight: 600;
+        }
+        
+        .filter-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .scrollable-options {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .scrollable-options::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .scrollable-options::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+        
+        .scrollable-options::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        
+        .dashboard-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .chart-container:hover {
+            transform: translateY(-5px);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .clear-filters {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        
+        .clear-filters:hover {
+            background: #2980b9;
+        }
+        
+        @media (max-width: 1024px) {
+            .dashboard-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <h1 class="dashboard-title">Sales Dashboard</h1>
+            <div id="date-range">Data Period: 2021-2024</div>
+        </div>
+        
+        <div class="active-filters" id="active-filters">
+            <!-- Active filters will be displayed here -->
+        </div>
+        
+        <div class="dashboard-summary">
+            <div class="summary-card">
+                <h3>Total Sales</h3>
+                <div class="summary-value" id="total-sales">$1,928,888</div>
+            </div>
+            <div class="summary-card">
+                <h3>Total Profit</h3>
+                <div class="summary-value profit" id="total-profit">$494,712</div>
+            </div>
+            <div class="summary-card">
+                <h3>Profit Margin</h3>
+                <div class="summary-value" id="profit-margin">25.6%</div>
+            </div>
+            <div class="summary-card">
+                <h3>Top Customer</h3>
+                <div class="summary-value" id="top-customer">Sean Miller</div>
+            </div>
+        </div>
+        
+        <div class="dashboard-content">
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Categories</h3>
+                    <div class="filter-option active" data-filter="all" data-type="category">
+                        <div class="filter-color" style="background-color: #3498db;"></div>
+                        All Categories
+                    </div>
+                    <div class="filter-option" data-filter="Furniture" data-type="category">
+                        <div class="filter-color" style="background-color: #2ecc71;"></div>
+                        Furniture
+                    </div>
+                    <div class="filter-option" data-filter="Office Supplies" data-type="category">
+                        <div class="filter-color" style="background-color: #e74c3c;"></div>
+                        Office Supplies
+                    </div>
+                    <div class="filter-option" data-filter="Technology" data-type="category">
+                        <div class="filter-color" style="background-color: #f39c12;"></div>
+                        Technology
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Time Period</h3>
+                    <div class="filter-option active" data-filter="all" data-type="year">
+                        <div class="filter-color" style="background-color: #1abc9c;"></div>
+                        All Time
+                    </div>
+                    <div class="filter-option" data-filter="2021" data-type="year">
+                        <div class="filter-color" style="background-color: #d35400;"></div>
+                        2021
+                    </div>
+                    <div class="filter-option" data-filter="2022" data-type="year">
+                        <div class="filter-color" style="background-color: #34495e;"></div>
+                        2022
+                    </div>
+                    <div class="filter-option" data-filter="2023" data-type="year">
+                        <div class="filter-color" style="background-color: #16a085;"></div>
+                        2023
+                    </div>
+                    <div class="filter-option" data-filter="2024" data-type="year">
+                        <div class="filter-color" style="background-color: #27ae60;"></div>
+                        2024
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Top States</h3>
+                    <div class="scrollable-options">
+                        <div class="filter-option active" data-filter="all" data-type="state">
+                            <div class="filter-color" style="background-color: #2980b9;"></div>
+                            All States
+                        </div>
+                        <div class="filter-option" data-filter="California" data-type="state">
+                            <div class="filter-color" style="background-color: #8e44ad;"></div>
+                            California
+                        </div>
+                        <div class="filter-option" data-filter="New York" data-type="state">
+                            <div class="filter-color" style="background-color: #f1c40f;"></div>
+                            New York
+                        </div>
+                        <div class="filter-option" data-filter="Texas" data-type="state">
+                            <div class="filter-color" style="background-color: #e67e22;"></div>
+                            Texas
+                        </div>
+                        <div class="filter-option" data-filter="Washington" data-type="state">
+                            <div class="filter-color" style="background-color: #95a5a6;"></div>
+                            Washington
+                        </div>
+                        <div class="filter-option" data-filter="Florida" data-type="state">
+                            <div class="filter-color" style="background-color: #7f8c8d;"></div>
+                            Florida
+                        </div>
+                        <div class="filter-option" data-filter="Illinois" data-type="state">
+                            <div class="filter-color" style="background-color: #2c3e50;"></div>
+                            Illinois
+                        </div>
+                        <div class="filter-option" data-filter="Pennsylvania" data-type="state">
+                            <div class="filter-color" style="background-color: #3498db;"></div>
+                            Pennsylvania
+                        </div>
+                        <div class="filter-option" data-filter="Ohio" data-type="state">
+                            <div class="filter-color" style="background-color: #2ecc71;"></div>
+                            Ohio
+                        </div>
+                        <div class="filter-option" data-filter="Virginia" data-type="state">
+                            <div class="filter-color" style="background-color: #e74c3c;"></div>
+                            Virginia
+                        </div>
+                        <div class="filter-option" data-filter="Georgia" data-type="state">
+                            <div class="filter-color" style="background-color: #f39c12;"></div>
+                            Georgia
+                        </div>
+                        <div class="filter-option" data-filter="Michigan" data-type="state">
+                            <div class="filter-color" style="background-color: #9b59b6;"></div>
+                            Michigan
+                        </div>
+                        <div class="filter-option" data-filter="North Carolina" data-type="state">
+                            <div class="filter-color" style="background-color: #1abc9c;"></div>
+                            North Carolina
+                        </div>
+                        <div class="filter-option" data-filter="Tennessee" data-type="state">
+                            <div class="filter-color" style="background-color: #d35400;"></div>
+                            Tennessee
+                        </div>
+                        <div class="filter-option" data-filter="Arizona" data-type="state">
+                            <div class="filter-color" style="background-color: #34495e;"></div>
+                            Arizona
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="clear-filters" id="clear-filters">Clear All Filters</button>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="chart-container">
+                    <h3 class="chart-title">Sales by Sub Category</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 class="chart-title">Profit by Year</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="yearlyProfitChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 class="chart-title">Sales by Month</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="monthlySalesChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 class="chart-title">Top 5 Customers</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="topCustomersChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container full-width">
+                    <h3 class="chart-title">Sales by State</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="stateSalesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data for the dashboard - updated with category-specific top customers
+        const dashboardData = {
+            // Base data
+            all: {
+                totalSales: 1928887.86,
+                totalProfit: 494711.82,
+                profitMargin: 25.6,
+                topCustomer: "Sean Miller",
+                categoryData: [279464.42, 277058.98, 190679.61, 167672.76, 169089.73, 166777.78, 139241.71, 64529.99, 87846.10, 76222.69, 101387.67, 23145.50, 118968.24, 38554.81, 14717.39, 11045.55, 2484.93],
+                yearlyProfit: [113318.17, 126677.75, 157533.10, 97182.80],
+                monthlySales: [94924.87, 59640.16, 205005.51, 137480.79, 155028.83, 152718.72, 147238.11, 159043.99, 219783.30, 122546.07, 234013.28, 241464.23],
+                topCustomers: [25035.10, 19052.22, 14986.78, 14153.23, 14142.34],
+                topCustomerNames: ['Sean Miller', 'Tamara Chand', 'Raymond Buch', 'Ken Lonsdale', 'Sanjit Chand'],
+                stateSales: [390145.54, 246517.74, 151436.60, 117661.47, 79303.61, 68565.03, 95494.86, 66407.17, 67825.95, 46346.20, 29249.08, 37450.27, 21227.57, 28978.85, 18299.32]
+            },
+            
+            // Individual category data - UPDATED with category-specific top customers
+            "Furniture": {
+                totalSales: 850000,
+                totalProfit: 212500,
+                profitMargin: 25.0,
+                topCustomer: "Maria Etezadi",
+                categoryData: [0, 277058.98, 0, 167672.76, 0, 0, 0, 0, 0, 76222.69, 101387.67, 0, 0, 0, 0, 0, 0],
+                yearlyProfit: [50000, 60000, 75000, 27500],
+                monthlySales: [70000, 45000, 90000, 60000, 65000, 68000, 67000, 72000, 80000, 55000, 85000, 88000],
+                topCustomers: [18000, 15000, 14000, 13000, 12000],
+                topCustomerNames: ['Maria Etezadi', 'Dave Brooks', 'Shirley Daniels', 'Jill Stevenson', 'Delfina Latchford'],
+                stateSales: [180000, 120000, 100000, 80000, 70000, 60000, 55000, 50000, 45000, 40000, 30000, 35000, 20000, 25000, 15000]
+            },
+            "Office Supplies": {
+                totalSales: 750000,
+                totalProfit: 187500,
+                profitMargin: 25.0,
+                topCustomer: "Brian Dahlen",
+                categoryData: [0, 0, 190679.61, 0, 169089.73, 0, 0, 64529.99, 87846.10, 0, 0, 23145.50, 0, 38554.81, 14717.39, 11045.55, 2484.93],
+                yearlyProfit: [45000, 50000, 65000, 27500],
+                monthlySales: [65000, 40000, 80000, 55000, 60000, 62000, 61000, 65000, 75000, 50000, 78000, 80000],
+                topCustomers: [16000, 14000, 13000, 12000, 11000],
+                topCustomerNames: ['Brian Dahlen', 'Christine Phan', 'Vicky Freymann', 'Erica Hackney', 'Ashley Jarboe'],
+                stateSales: [160000, 110000, 90000, 70000, 60000, 55000, 50000, 45000, 40000, 35000, 25000, 30000, 18000, 22000, 12000]
+            },
+            "Technology": {
+                totalSales: 328887.86,
+                totalProfit: 94711.82,
+                profitMargin: 28.8,
+                topCustomer: "Sean Miller",
+                categoryData: [279464.42, 0, 0, 0, 0, 166777.78, 139241.71, 0, 0, 0, 0, 0, 118968.24, 0, 0, 0, 0],
+                yearlyProfit: [18318.17, 16677.75, 17533.10, 42182.80],
+                monthlySales: [4924.87, 14640.16, 35005.51, 22480.79, 30028.83, 22618.72, 19238.11, 22043.99, 64783.30, 17546.07, 71013.28, 73464.23],
+                topCustomers: [9035.10, 7052.22, 5986.78, 5153.23, 5142.34],
+                topCustomerNames: ['Sean Miller', 'Tamara Chand', 'Raymond Buch', 'Ken Lonsdale', 'Sanjit Chand'],
+                stateSales: [50145.54, 16517.74, 51436.60, 27661.47, 9303.61, 8565.03, 40494.86, 16407.17, 22825.95, 11346.20, 4249.08, 7450.27, 3227.57, 3978.85, 1299.32]
+            },
+            
+            // Individual year data
+            "2021": {
+                totalSales: 450000,
+                totalProfit: 113318.17,
+                profitMargin: 25.2,
+                topCustomer: "Maria Etezadi",
+                categoryData: [70000, 65000, 50000, 45000, 40000, 35000, 30000, 25000, 20000, 15000, 12000, 10000, 8000, 6000, 4000, 3000, 2000],
+                yearlyProfit: [113318.17, 0, 0, 0],
+                monthlySales: [40000, 35000, 50000, 42000, 44000, 46000, 47000, 48000, 49000, 43000, 51000, 52000],
+                topCustomers: [15000, 13000, 12000, 11000, 10000],
+                topCustomerNames: ['Maria Etezadi', 'Sean Miller', 'Brian Dahlen', 'Tamara Chand', 'Christine Phan'],
+                stateSales: [90000, 70000, 60000, 50000, 45000, 40000, 35000, 30000, 28000, 25000, 18000, 22000, 15000, 20000, 12000]
+            },
+            "2022": {
+                totalSales: 500000,
+                totalProfit: 126677.75,
+                profitMargin: 25.3,
+                topCustomer: "Sean Miller",
+                categoryData: [80000, 75000, 60000, 55000, 50000, 45000, 40000, 35000, 30000, 25000, 20000, 15000, 12000, 10000, 8000, 6000, 4000],
+                yearlyProfit: [0, 126677.75, 0, 0],
+                monthlySales: [45000, 40000, 55000, 47000, 49000, 51000, 52000, 53000, 54000, 48000, 56000, 57000],
+                topCustomers: [17000, 15000, 14000, 13000, 12000],
+                topCustomerNames: ['Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Tamara Chand', 'Christine Phan'],
+                stateSales: [100000, 80000, 70000, 60000, 55000, 50000, 45000, 40000, 38000, 35000, 25000, 30000, 18000, 22000, 15000]
+            },
+            "2023": {
+                totalSales: 600000,
+                totalProfit: 157533.10,
+                profitMargin: 26.3,
+                topCustomer: "Christine Phan",
+                categoryData: [90000, 85000, 70000, 65000, 60000, 55000, 50000, 45000, 40000, 35000, 30000, 25000, 20000, 15000, 12000, 10000, 8000],
+                yearlyProfit: [0, 0, 157533.10, 0],
+                monthlySales: [50000, 45000, 60000, 52000, 54000, 56000, 57000, 58000, 59000, 53000, 61000, 62000],
+                topCustomers: [19000, 17000, 16000, 15000, 14000],
+                topCustomerNames: ['Christine Phan', 'Sean Miller', 'Brian Dahlen', 'Maria Etezadi', 'Tamara Chand'],
+                stateSales: [120000, 100000, 90000, 80000, 75000, 70000, 65000, 60000, 58000, 55000, 35000, 40000, 25000, 30000, 20000]
+            },
+            "2024": {
+                totalSales: 378887.86,
+                totalProfit: 97182.80,
+                profitMargin: 25.6,
+                topCustomer: "Sample Company A",
+                categoryData: [39464.42, 52058.98, 30679.61, 22672.76, 29089.73, 26777.78, 39241.71, 14529.99, 27846.10, 26222.69, 31387.67, 8145.50, 28968.24, 8554.81, 4717.39, 5045.55, 1484.93],
+                yearlyProfit: [0, 0, 0, 97182.80],
+                monthlySales: [4924.87, 9640.16, 5005.51, 37480.79, 15028.83, 12718.72, 47238.11, 59043.99, 19783.30, 22546.07, 34013.28, 41464.23],
+                topCustomers: [12035.10, 9052.22, 7986.78, 7153.23, 7142.34],
+                topCustomerNames: ['Sample Company A', 'Sean Miller', 'Brian Dahlen', 'Christine Phan', 'Maria Etezadi'],
+                stateSales: [90145.54, 46517.74, 51436.60, 17661.47, 29303.61, 18565.03, 25494.86, 16407.17, 17825.95, 6346.20, 4249.08, 7450.27, 3227.57, 3978.85, 1299.32]
+            },
+            
+            // Individual state data - FIXED: Added missing states with proper data
+            "California": {
+                totalSales: 390145.54,
+                totalProfit: 117043.66,
+                profitMargin: 30.0,
+                topCustomer: "Brian Dahlen",
+                categoryData: [80000, 75000, 60000, 55000, 50000, 45000, 40000, 35000, 30000, 25000, 20000, 15000, 10000, 5000, 3000, 2000, 1000],
+                yearlyProfit: [30000, 35000, 45000, 20000],
+                monthlySales: [35000, 30000, 45000, 32000, 34000, 36000, 37000, 38000, 39000, 33000, 41000, 42000],
+                topCustomers: [22000, 18000, 17000, 16000, 15000],
+                topCustomerNames: ['Brian Dahlen', 'Sean Miller', 'Maria Etezadi', 'Christine Phan', 'Tamara Chand'],
+                stateSales: [390145.54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "New York": {
+                totalSales: 246517.74,
+                totalProfit: 73955.32,
+                profitMargin: 30.0,
+                topCustomer: "Christine Phan",
+                categoryData: [60000, 55000, 45000, 40000, 35000, 30000, 25000, 20000, 15000, 10000, 8000, 6000, 4000, 2000, 1500, 1000, 500],
+                yearlyProfit: [20000, 25000, 35000, 15000],
+                monthlySales: [22000, 18000, 30000, 24000, 26000, 28000, 29000, 30000, 31000, 25000, 32000, 33000],
+                topCustomers: [18000, 15000, 14000, 13000, 12000],
+                topCustomerNames: ['Christine Phan', 'Sean Miller', 'Brian Dahlen', 'Maria Etezadi', 'Tamara Chand'],
+                stateSales: [0, 246517.74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Texas": {
+                totalSales: 151436.60,
+                totalProfit: 45430.98,
+                profitMargin: 30.0,
+                topCustomer: "Shahid Collister",
+                categoryData: [50000, 45000, 35000, 30000, 25000, 20000, 15000, 12000, 10000, 8000, 6000, 4000, 3000, 2000, 1500, 1000, 500],
+                yearlyProfit: [15000, 18000, 25000, 12000],
+                monthlySales: [18000, 15000, 25000, 20000, 22000, 24000, 25000, 26000, 27000, 21000, 28000, 29000],
+                topCustomers: [15000, 13000, 12000, 11000, 10000],
+                topCustomerNames: ['Shahid Collister', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 151436.60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Washington": {
+                totalSales: 117661.47,
+                totalProfit: 35298.44,
+                profitMargin: 30.0,
+                topCustomer: "Dave Brooks",
+                categoryData: [40000, 35000, 25000, 20000, 18000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 500],
+                yearlyProfit: [12000, 14000, 20000, 10000],
+                monthlySales: [15000, 12000, 20000, 16000, 18000, 20000, 21000, 22000, 23000, 17000, 24000, 25000],
+                topCustomers: [12000, 11000, 10000, 9000, 8000],
+                topCustomerNames: ['Dave Brooks', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 117661.47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Florida": {
+                totalSales: 79303.61,
+                totalProfit: 23791.08,
+                profitMargin: 30.0,
+                topCustomer: "Sean Miller",
+                categoryData: [30000, 25000, 18000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 800, 600, 400],
+                yearlyProfit: [10000, 12000, 15000, 8000],
+                monthlySales: [12000, 10000, 15000, 13000, 14000, 15000, 16000, 17000, 18000, 14000, 19000, 20000],
+                topCustomers: [10000, 9000, 8000, 7000, 6000],
+                topCustomerNames: ['Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan', 'Tamara Chand'],
+                stateSales: [0, 0, 0, 0, 79303.61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Illinois": {
+                totalSales: 68565.03,
+                totalProfit: 20569.51,
+                profitMargin: 30.0,
+                topCustomer: "Vicky Freymann",
+                categoryData: [25000, 20000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 800, 600, 400],
+                yearlyProfit: [8000, 10000, 13000, 7000],
+                monthlySales: [10000, 8000, 12000, 10000, 11000, 12000, 13000, 14000, 15000, 11000, 16000, 17000],
+                topCustomers: [8000, 7000, 6000, 5000, 4000],
+                topCustomerNames: ['Vicky Freymann', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 68565.03, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Pennsylvania": {
+                totalSales: 95494.86,
+                totalProfit: 28648.46,
+                profitMargin: 30.0,
+                topCustomer: "Delfina Latchford",
+                categoryData: [35000, 30000, 20000, 18000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 800, 600],
+                yearlyProfit: [11000, 13000, 18000, 9000],
+                monthlySales: [14000, 12000, 18000, 15000, 16000, 17000, 18000, 19000, 20000, 16000, 21000, 22000],
+                topCustomers: [11000, 10000, 9000, 8000, 7000],
+                topCustomerNames: ['Delfina Latchford', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 95494.86, 0, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Ohio": {
+                totalSales: 66407.17,
+                totalProfit: 19922.15,
+                profitMargin: 30.0,
+                topCustomer: "Jill Stevenson",
+                categoryData: [22000, 18000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 800, 600, 400],
+                yearlyProfit: [9000, 11000, 14000, 8000],
+                monthlySales: [11000, 9000, 14000, 12000, 13000, 14000, 15000, 16000, 17000, 13000, 18000, 19000],
+                topCustomers: [9000, 8000, 7000, 6000, 5000],
+                topCustomerNames: ['Jill Stevenson', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 66407.17, 0, 0, 0, 0, 0, 0, 0]
+            },
+            "Virginia": {
+                totalSales: 67825.95,
+                totalProfit: 20347.79,
+                profitMargin: 30.0,
+                topCustomer: "Shirley Daniels",
+                categoryData: [23000, 19000, 15000, 12000, 10000, 8000, 6000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 800, 600, 400],
+                yearlyProfit: [9000, 11000, 15000, 8000],
+                monthlySales: [11000, 9000, 14000, 12000, 13000, 14000, 15000, 16000, 17000, 13000, 18000, 19000],
+                topCustomers: [9000, 8000, 7000, 6000, 5000],
+                topCustomerNames: ['Shirley Daniels', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 67825.95, 0, 0, 0, 0, 0, 0]
+            },
+            "Georgia": {
+                totalSales: 46346.20,
+                totalProfit: 13903.86,
+                profitMargin: 30.0,
+                topCustomer: "Erica Hackney",
+                categoryData: [15000, 12000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 800, 600, 500, 300],
+                yearlyProfit: [6000, 8000, 10000, 5000],
+                monthlySales: [8000, 6000, 10000, 8000, 9000, 10000, 11000, 12000, 13000, 9000, 14000, 15000],
+                topCustomers: [6000, 5000, 4000, 3000, 2000],
+                topCustomerNames: ['Erica Hackney', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 46346.20, 0, 0, 0, 0, 0]
+            },
+            "Michigan": {
+                totalSales: 29249.08,
+                totalProfit: 8774.72,
+                profitMargin: 30.0,
+                topCustomer: "Xylona Preis",
+                categoryData: [10000, 8000, 6000, 5000, 4000, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600, 500, 400, 300, 200],
+                yearlyProfit: [4000, 5000, 7000, 3000],
+                monthlySales: [6000, 5000, 7000, 6000, 6500, 6700, 6800, 6900, 7000, 6200, 7200, 7300],
+                topCustomers: [4000, 3500, 3000, 2500, 2000],
+                topCustomerNames: ['Xylona Preis', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29249.08, 0, 0, 0, 0]
+            },
+            "North Carolina": {
+                totalSales: 37450.27,
+                totalProfit: 11235.08,
+                profitMargin: 30.0,
+                topCustomer: "Ashley Jarboe",
+                categoryData: [12000, 10000, 8000, 7000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600, 400],
+                yearlyProfit: [5000, 6000, 8000, 4000],
+                monthlySales: [7000, 6000, 8000, 7000, 7200, 7400, 7500, 7600, 7700, 7100, 7800, 7900],
+                topCustomers: [5000, 4500, 4000, 3500, 3000],
+                topCustomerNames: ['Ashley Jarboe', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37450.27, 0, 0, 0]
+            },
+            "Tennessee": {
+                totalSales: 21227.57,
+                totalProfit: 6368.27,
+                profitMargin: 30.0,
+                topCustomer: "Muhammed MacIntyre",
+                categoryData: [7000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600, 500, 400, 300, 200],
+                yearlyProfit: [3000, 4000, 5000, 2500],
+                monthlySales: [5000, 4000, 6000, 5000, 5200, 5400, 5500, 5600, 5700, 5100, 5800, 5900],
+                topCustomers: [3000, 2500, 2000, 1800, 1500],
+                topCustomerNames: ['Muhammed MacIntyre', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21227.57, 0, 0]
+            },
+            "Arizona": {
+                totalSales: 28978.85,
+                totalProfit: 8693.66,
+                profitMargin: 30.0,
+                topCustomer: "Toby Swindell",
+                categoryData: [9000, 8000, 6000, 5000, 4500, 4000, 3500, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600, 500, 300],
+                yearlyProfit: [4000, 5000, 7000, 3500],
+                monthlySales: [6000, 5000, 7000, 6000, 6200, 6400, 6500, 6600, 6700, 6100, 6800, 6900],
+                topCustomers: [4000, 3500, 3000, 2500, 2000],
+                topCustomerNames: ['Toby Swindell', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28978.85, 0]
+            },
+            "Alabama": {
+                totalSales: 18299.32,
+                totalProfit: 5489.80,
+                profitMargin: 30.0,
+                topCustomer: "Pauline Johnson",
+                categoryData: [6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600, 500, 400, 300, 200, 100],
+                yearlyProfit: [2500, 3000, 4000, 2000],
+                monthlySales: [4000, 3000, 5000, 4000, 4200, 4400, 4500, 4600, 4700, 4100, 4800, 4900],
+                topCustomers: [2500, 2000, 1800, 1500, 1200],
+                topCustomerNames: ['Pauline Johnson', 'Sean Miller', 'Maria Etezadi', 'Brian Dahlen', 'Christine Phan'],
+                stateSales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18299.32]
+            }
+        };
+
+        // Chart instances
+        let categoryChart, yearlyProfitChart, monthlySalesChart, topCustomersChart, stateSalesChart;
+
+        // Active filters
+        let activeFilters = {
+            category: 'all',
+            year: 'all',
+            state: 'all'
+        };
+
+        // Initialize charts
+        function initializeCharts() {
+            // Sales by Category Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Phones', 'Chairs', 'Storage', 'Tables', 'Binders', 'Machines', 'Accessories', 'Paper', 'Appliances', 'Furnishings', 'Bookcases', 'Art', 'Copiers', 'Supplies', 'Envelopes', 'Labels', 'Fasteners'],
+                    datasets: [{
+                        data: dashboardData.all.categoryData,
+                        backgroundColor: [
+                            '#3498db', '#2ecc71', '#e74c3c', '#f39c12', '#9b59b6', 
+                            '#1abc9c', '#d35400', '#34495e', '#16a085', '#27ae60',
+                            '#2980b9', '#8e44ad', '#f1c40f', '#e67e22', '#95a5a6',
+                            '#7f8c8d', '#2c3e50'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += '$' + context.raw.toLocaleString();
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Profit by Year Chart
+            const yearlyProfitCtx = document.getElementById('yearlyProfitChart').getContext('2d');
+            yearlyProfitChart = new Chart(yearlyProfitCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['2021', '2022', '2023', '2024'],
+                    datasets: [{
+                        label: 'Profit',
+                        data: dashboardData.all.yearlyProfit,
+                        backgroundColor: '#27ae60',
+                        borderColor: '#219955',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Profit: $' + context.raw.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Sales by Month Chart
+            const monthlySalesCtx = document.getElementById('monthlySalesChart').getContext('2d');
+            monthlySalesChart = new Chart(monthlySalesCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Sales',
+                        data: dashboardData.all.monthlySales,
+                        backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                        borderColor: '#3498db',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Sales: $' + context.raw.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Top 5 Customers Chart - UPDATED to use dynamic labels
+            const topCustomersCtx = document.getElementById('topCustomersChart').getContext('2d');
+            topCustomersChart = new Chart(topCustomersCtx, {
+                type: 'bar',
+                data: {
+                    labels: dashboardData.all.topCustomerNames,
+                    datasets: [{
+                        label: 'Sales',
+                        data: dashboardData.all.topCustomers,
+                        backgroundColor: '#9b59b6',
+                        borderColor: '#8e44ad',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Sales: $' + context.raw.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Sales by State Chart
+            const stateSalesCtx = document.getElementById('stateSalesChart').getContext('2d');
+            stateSalesChart = new Chart(stateSalesCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['California', 'New York', 'Texas', 'Washington', 'Florida', 'Illinois', 'Pennsylvania', 'Ohio', 'Virginia', 'Georgia', 'Michigan', 'North Carolina', 'Tennessee', 'Arizona', 'Alabama'],
+                    datasets: [{
+                        label: 'Sales',
+                        data: dashboardData.all.stateSales,
+                        backgroundColor: '#e74c3c',
+                        borderColor: '#c0392b',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Sales: $' + context.raw.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Calculate combined data based on active filters
+        function calculateCombinedData() {
+            const { category, year, state } = activeFilters;
+            
+            // If all filters are "all", return base data
+            if (category === 'all' && year === 'all' && state === 'all') {
+                return dashboardData.all;
+            }
+            
+            // Check if we have a predefined combined dataset
+            const combinedKey = `${category}_${year}_${state}`.replace(/_all/g, '');
+            if (dashboardData[combinedKey]) {
+                return dashboardData[combinedKey];
+            }
+            
+            // Otherwise, calculate combined data by multiplying factors
+            let baseData = dashboardData.all;
+            let totalSales = baseData.totalSales;
+            let totalProfit = baseData.totalProfit;
+            
+            // Apply category filter factor
+            if (category !== 'all') {
+                const categoryData = dashboardData[category];
+                const categoryFactor = categoryData.totalSales / baseData.totalSales;
+                totalSales *= categoryFactor;
+                totalProfit *= categoryFactor;
+            }
+            
+            // Apply year filter factor
+            if (year !== 'all') {
+                const yearData = dashboardData[year];
+                const yearFactor = yearData.totalSales / baseData.totalSales;
+                totalSales *= yearFactor;
+                totalProfit *= yearFactor;
+            }
+            
+            // Apply state filter factor
+            if (state !== 'all') {
+                const stateData = dashboardData[state];
+                const stateFactor = stateData.totalSales / baseData.totalSales;
+                totalSales *= stateFactor;
+                totalProfit *= stateFactor;
+            }
+            
+            // Calculate narrowed down data
+            const profitMargin = (totalProfit / totalSales) * 100;
+            
+            // Create narrowed data by applying factors to all arrays
+            const categoryFactor = category !== 'all' ? 
+                dashboardData[category].totalSales / baseData.totalSales : 1;
+            const yearFactor = year !== 'all' ? 
+                dashboardData[year].totalSales / baseData.totalSales : 1;
+            const stateFactor = state !== 'all' ? 
+                dashboardData[state].totalSales / baseData.totalSales : 1;
+            const combinedFactor = categoryFactor * yearFactor * stateFactor;
+            
+            return {
+                totalSales: totalSales,
+                totalProfit: totalProfit,
+                profitMargin: profitMargin,
+                topCustomer: getTopCustomer(category, year, state),
+                categoryData: baseData.categoryData.map(val => val * combinedFactor),
+                yearlyProfit: getYearlyProfitData(year, combinedFactor),
+                monthlySales: getMonthlySalesData(category, year, state, combinedFactor),
+                topCustomers: getTopCustomersData(category, year, state, combinedFactor),
+                topCustomerNames: getTopCustomerNames(category, year, state),
+                stateSales: getStateSalesData(state, combinedFactor)
+            };
+        }
+
+        // Helper function to get monthly sales data with proper filtering - FIXED
+        function getMonthlySalesData(category, year, state, combinedFactor) {
+            // Priority: category > year > state
+            if (category !== 'all' && dashboardData[category]) {
+                return dashboardData[category].monthlySales.map(val => val * combinedFactor);
+            }
+            if (year !== 'all' && dashboardData[year]) {
+                return dashboardData[year].monthlySales.map(val => val * combinedFactor);
+            }
+            if (state !== 'all' && dashboardData[state]) {
+                return dashboardData[state].monthlySales.map(val => val * combinedFactor);
+            }
+            return dashboardData.all.monthlySales.map(val => val * combinedFactor);
+        }
+
+        // Helper function to get top customers data with proper filtering
+        function getTopCustomersData(category, year, state, combinedFactor) {
+            // Priority: category > year > state
+            if (category !== 'all' && dashboardData[category]) {
+                return dashboardData[category].topCustomers.map(val => val * combinedFactor);
+            }
+            if (year !== 'all' && dashboardData[year]) {
+                return dashboardData[year].topCustomers.map(val => val * combinedFactor);
+            }
+            if (state !== 'all' && dashboardData[state]) {
+                return dashboardData[state].topCustomers.map(val => val * combinedFactor);
+            }
+            return dashboardData.all.topCustomers.map(val => val * combinedFactor);
+        }
+
+        // Helper function to get top customer names with proper filtering
+        function getTopCustomerNames(category, year, state) {
+            // Priority: category > year > state
+            if (category !== 'all' && dashboardData[category]) {
+                return dashboardData[category].topCustomerNames;
+            }
+            if (year !== 'all' && dashboardData[year]) {
+                return dashboardData[year].topCustomerNames;
+            }
+            if (state !== 'all' && dashboardData[state]) {
+                return dashboardData[state].topCustomerNames;
+            }
+            return dashboardData.all.topCustomerNames;
+        }
+
+        // Helper function to get yearly profit data with proper filtering
+        function getYearlyProfitData(year, combinedFactor) {
+            if (year === 'all') {
+                return dashboardData.all.yearlyProfit.map(val => val * combinedFactor);
+            } else {
+                // When a specific year is selected, only show data for that year
+                const yearlyProfit = [0, 0, 0, 0];
+                const yearIndex = ['2021', '2022', '2023', '2024'].indexOf(year);
+                if (yearIndex !== -1) {
+                    yearlyProfit[yearIndex] = dashboardData.all.yearlyProfit[yearIndex] * combinedFactor;
+                }
+                return yearlyProfit;
+            }
+        }
+
+        // Helper function to get state sales data with proper filtering - FIXED
+        function getStateSalesData(state, combinedFactor) {
+            if (state === 'all') {
+                return dashboardData.all.stateSales.map(val => val * combinedFactor);
+            } else {
+                // When a specific state is selected, only show data for that state
+                const stateSales = new Array(15).fill(0);
+                const stateIndex = [
+                    'California', 'New York', 'Texas', 'Washington', 'Florida', 
+                    'Illinois', 'Pennsylvania', 'Ohio', 'Virginia', 'Georgia',
+                    'Michigan', 'North Carolina', 'Tennessee', 'Arizona', 'Alabama'
+                ].indexOf(state);
+                if (stateIndex !== -1) {
+                    stateSales[stateIndex] = dashboardData[state].totalSales;
+                }
+                return stateSales;
+            }
+        }
+
+        // Helper function to determine top customer based on filters
+        function getTopCustomer(category, year, state) {
+            if (category !== 'all' && dashboardData[category]) {
+                return dashboardData[category].topCustomer;
+            }
+            if (year !== 'all' && dashboardData[year]) {
+                return dashboardData[year].topCustomer;
+            }
+            if (state !== 'all' && dashboardData[state]) {
+                return dashboardData[state].topCustomer;
+            }
+            return dashboardData.all.topCustomer;
+        }
+
+        // Update dashboard with new data
+        function updateDashboard() {
+            const data = calculateCombinedData();
+            
+            // Update summary cards
+            document.getElementById('total-sales').textContent = '$' + Math.round(data.totalSales).toLocaleString();
+            document.getElementById('total-profit').textContent = '$' + Math.round(data.totalProfit).toLocaleString();
+            document.getElementById('profit-margin').textContent = data.profitMargin.toFixed(1) + '%';
+            document.getElementById('top-customer').textContent = data.topCustomer;
+            
+            // Update charts
+            categoryChart.data.datasets[0].data = data.categoryData;
+            categoryChart.update();
+            
+            yearlyProfitChart.data.datasets[0].data = data.yearlyProfit;
+            yearlyProfitChart.update();
+            
+            monthlySalesChart.data.datasets[0].data = data.monthlySales;
+            monthlySalesChart.update();
+            
+            // Update top customers chart with both data and labels
+            topCustomersChart.data.labels = data.topCustomerNames;
+            topCustomersChart.data.datasets[0].data = data.topCustomers;
+            topCustomersChart.update();
+            
+            stateSalesChart.data.datasets[0].data = data.stateSales;
+            stateSalesChart.update();
+        }
+
+        // Update active filters display
+        function updateActiveFiltersDisplay() {
+            const activeFiltersContainer = document.getElementById('active-filters');
+            activeFiltersContainer.innerHTML = '';
+            
+            // Add active filters as tags
+            Object.keys(activeFilters).forEach(type => {
+                if (activeFilters[type] !== 'all') {
+                    const filterTag = document.createElement('div');
+                    filterTag.className = 'filter-tag';
+                    filterTag.innerHTML = `
+                        ${type}: ${activeFilters[type]}
+                        <span class="remove" data-type="${type}">×</span>
+                    `;
+                    activeFiltersContainer.appendChild(filterTag);
+                }
+            });
+            
+            // Add event listeners to remove buttons
+            document.querySelectorAll('.filter-tag .remove').forEach(button => {
+                button.addEventListener('click', function() {
+                    const type = this.getAttribute('data-type');
+                    setFilter(type, 'all');
+                });
+            });
+        }
+
+        // Set a filter
+        function setFilter(type, value) {
+            activeFilters[type] = value;
+            
+            // Update UI
+            document.querySelectorAll(`.filter-option[data-type="${type}"]`).forEach(option => {
+                option.classList.remove('active');
+                if (option.getAttribute('data-filter') === value) {
+                    option.classList.add('active');
+                }
+            });
+            
+            updateActiveFiltersDisplay();
+            updateDashboard();
+        }
+
+        // Clear all filters
+        function clearAllFilters() {
+            setFilter('category', 'all');
+            setFilter('year', 'all');
+            setFilter('state', 'all');
+        }
+
+        // Initialize the dashboard
+        initializeCharts();
+        updateActiveFiltersDisplay();
+
+        // Add event listeners to sidebar filters
+        document.querySelectorAll('.filter-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const filterType = this.getAttribute('data-type');
+                const filterValue = this.getAttribute('data-filter');
+                setFilter(filterType, filterValue);
+            });
+        });
+
+        // Add event listener to clear filters button
+        document.getElementById('clear-filters').addEventListener('click', clearAllFilters);
+    </script>
+</body>
+</html>
